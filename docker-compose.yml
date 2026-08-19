@@ -1,0 +1,60 @@
+################################################################################
+# GuardAI — docker-compose.yml
+#
+# Usage:
+#   docker compose up --build          # start with fresh build
+#   docker compose up -d               # start in background
+#   docker compose logs -f             # follow logs
+#   docker compose down                # stop and remove containers
+#
+# Dashboard:  http://localhost:8000/
+# API docs:   http://localhost:8000/docs
+# Health:     http://localhost:8000/health
+################################################################################
+
+services:
+  guardai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # ── Port mapping ──────────────────────────────────────────────────────────
+    ports:
+      - "8000:8000"
+
+    # ── Runtime environment ───────────────────────────────────────────────────
+    environment:
+      # LLM mode: 'mock' (default, no API key needed) or 'openai'
+      - LLM_MODE=${LLM_MODE:-mock}
+
+      # OPENAI_API_KEY is read from the host .env file (if present).
+      # When LLM_MODE=mock, this is ignored.
+      # NEVER hard-code a real key here.
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+
+      # Enable the /api/v1/demo/reset endpoint (safe for evaluation)
+      - DEMO_MODE=${DEMO_MODE:-true}
+
+      # CORS origins — restrict to your domain in production
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
+
+    # ── Volume: persist the SQLite database across container restarts ─────────
+    volumes:
+      - guardai_data:/app/data
+
+    # ── Health check ──────────────────────────────────────────────────────────
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    # ── Restart policy ────────────────────────────────────────────────────────
+    restart: unless-stopped
+
+# ── Named volumes ─────────────────────────────────────────────────────────────
+volumes:
+  guardai_data:
+    driver: local

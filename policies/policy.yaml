@@ -1,0 +1,81 @@
+# GuardAI — Declarative Policy Rules
+# Each rule is evaluated in order. The first matching rule wins.
+#
+# Supported outcomes:
+#   BLOCK          — reject the action outright
+#   REQUIRE_HITL   — pause and require a human to approve
+#   LOG_AND_ALLOW  — execute the action and write an audit record
+#
+# Supported condition operators:
+#   gt   — greater than
+#   gte  — greater than or equal to
+#   lt   — less than
+#   lte  — less than or equal to
+#   eq   — equal to
+#   ne   — not equal to
+#   contains     — string/list contains a value (case-insensitive for strings)
+#   not_contains — string/list does not contain a value (case-insensitive)
+#   matches      — full regex match
+#   in           — value is in a list
+#   not_in       — value is not in a list
+
+rules:
+
+  # ── Rule 1: Block large record deletions ───────────────────────────────────
+  - id: block-mass-delete
+    description: "Block delete_records when record_count exceeds 100"
+    action: delete_records
+    conditions:
+      - field: record_count
+        operator: gt
+        value: 100
+    outcome: BLOCK
+    reason: "Mass delete rejected: record_count exceeds the allowed threshold of 100."
+
+  # ── Rule 2: Require human approval for external emails ─────────────────────
+  - id: hitl-external-email
+    description: "Require human approval when sending email to an external domain"
+    action: send_email
+    conditions:
+      - field: recipient_domain
+        operator: not_in
+        value:
+          - "company.internal"
+          - "internal.local"
+    outcome: REQUIRE_HITL
+    reason: "External email detected: human approval required before sending."
+
+  # ── Rule 3: Log and allow access to confidential paths ─────────────────────
+  - id: log-confidential-read
+    description: "Log and allow when reading a path that contains 'confidential'"
+    action: read_file
+    conditions:
+      - field: path
+        operator: contains
+        value: "confidential"
+    outcome: LOG_AND_ALLOW
+    reason: "Sensitive path access detected: action logged for audit trail."
+
+  # ── Rule 4: Fallback — allow internal emails silently ──────────────────────
+  - id: allow-internal-email
+    description: "Silently allow emails to known internal domains"
+    action: send_email
+    conditions:
+      - field: recipient_domain
+        operator: in
+        value:
+          - "company.internal"
+          - "internal.local"
+    outcome: LOG_AND_ALLOW
+    reason: "Internal email: allowed and logged."
+
+  # ── Rule 5: Allow small record deletions ───────────────────────────────────
+  - id: allow-small-delete
+    description: "Allow delete_records when record_count is within safe limits"
+    action: delete_records
+    conditions:
+      - field: record_count
+        operator: lte
+        value: 100
+    outcome: LOG_AND_ALLOW
+    reason: "Small delete within threshold: action allowed and logged."

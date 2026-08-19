@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GuardAI — Runtime Action Governance</title>
+  <meta name="description" content="GuardAI is a runtime AI governance platform that enforces declarative policies on every agent tool call. Monitor, approve, and audit AI actions in real time." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<header class="header" role="banner">
+  <div class="header-brand">
+    <div class="header-logo" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="26" height="26">
+        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+        <path d="M10.5 14.5L7.5 11.5l1.06-1.06 1.94 1.94 4.44-4.44 1.06 1.06L10.5 14.5z" fill="rgba(255,255,255,0.85)"/>
+      </svg>
+    </div>
+    <div>
+      <h1 class="header-title">GuardAI</h1>
+      <p class="header-subtitle">Runtime Action Governance</p>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div id="demo-mode-badge" class="demo-badge hidden" aria-label="Demo mode active">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="12" height="12" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      DEMO MODE
+    </div>
+    <div class="header-meta" id="last-updated-wrap">
+      <span class="header-meta-label">Last updated</span>
+      <span class="header-meta-value" id="last-updated">—</span>
+    </div>
+    <div class="health-badge" id="health-badge" aria-live="polite">
+      <span class="health-dot" id="health-dot"></span>
+      <span class="health-label" id="health-label">Connecting…</span>
+    </div>
+    <button class="btn-reset-demo hidden" id="btn-reset-demo"
+            title="Clear all demo records and start fresh"
+            aria-label="Reset demo data">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="13" height="13" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+      Reset Demo
+    </button>
+  </div>
+</header>
+
+<!-- ═══════════════════════ STATS BAR ═══════════════════════ -->
+<section class="stats-bar" aria-label="Overview statistics">
+  <div class="stat-card" id="stat-total">
+    <div class="stat-icon stat-icon--total" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+        <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>
+      </svg>
+    </div>
+    <div class="stat-body">
+      <span class="stat-value" id="stat-total-val">—</span>
+      <span class="stat-label">Total Actions</span>
+    </div>
+  </div>
+
+  <div class="stat-card" id="stat-allowed">
+    <div class="stat-icon stat-icon--success" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/>
+      </svg>
+    </div>
+    <div class="stat-body">
+      <span class="stat-value" id="stat-allowed-val">—</span>
+      <span class="stat-label">Allowed / Executed</span>
+    </div>
+  </div>
+
+  <div class="stat-card" id="stat-blocked">
+    <div class="stat-icon stat-icon--danger" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/>
+      </svg>
+    </div>
+    <div class="stat-body">
+      <span class="stat-value" id="stat-blocked-val">—</span>
+      <span class="stat-label">Blocked</span>
+    </div>
+  </div>
+
+  <div class="stat-card" id="stat-pending">
+    <div class="stat-icon stat-icon--warning" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+      </svg>
+    </div>
+    <div class="stat-body">
+      <span class="stat-value" id="stat-pending-val">—</span>
+      <span class="stat-label">Pending HITL</span>
+    </div>
+  </div>
+
+  <div class="stat-card" id="stat-rejected">
+    <div class="stat-icon stat-icon--danger" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/>
+      </svg>
+    </div>
+    <div class="stat-body">
+      <span class="stat-value" id="stat-rejected-val">—</span>
+      <span class="stat-label">Rejected</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ AI AGENT CHAT ═══════════════════════ -->
+<section class="chat-section card" aria-labelledby="chat-heading">
+  <div class="card-header">
+    <div class="card-title-group">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+        <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>
+      </svg>
+      <h2 id="chat-heading" class="card-title">AI Agent</h2>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.75rem">
+      <span class="llm-status-badge" id="llm-status-badge">
+        <span class="llm-status-dot" id="llm-status-dot"></span>
+        <span id="llm-status-label">—</span>
+      </span>
+      <span class="card-badge">LLM Powered</span>
+    </div>
+  </div>
+
+  <div class="chat-layout">
+    <!-- Conversation history -->
+    <div class="chat-messages-wrap">
+      <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Chat conversation">
+        <div class="chat-empty-state" id="chat-empty">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="32" height="32" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+          </svg>
+          <p>Send a natural language request to the AI agent.</p>
+          <p class="chat-empty-sub">The LLM will propose an action; GuardAI's policy engine decides whether it executes.</p>
+        </div>
+      </div>
+
+      <!-- Chat input -->
+      <form id="chat-form" class="chat-input-row" novalidate>
+        <div class="chat-quick-chips" role="group" aria-label="Quick chat scenarios">
+          <button type="button" class="chat-chip chat-chip--danger"  data-msg="Delete 500 records">Delete 500</button>
+          <button type="button" class="chat-chip chat-chip--success" data-msg="Delete 5 records">Delete 5</button>
+          <button type="button" class="chat-chip chat-chip--warning" data-msg="Send email to user@gmail.com">Ext Email</button>
+          <button type="button" class="chat-chip chat-chip--success" data-msg="Send internal email to the team">Int Email</button>
+          <button type="button" class="chat-chip chat-chip--success" data-msg="Read the confidential report">Read File</button>
+        </div>
+        <div class="chat-input-group">
+          <input
+            type="text"
+            id="chat-input"
+            class="chat-input"
+            placeholder='e.g. "Delete 500 records" or "Send report to user@gmail.com"'
+            autocomplete="off"
+            aria-label="Natural language request"
+          />
+          <button type="submit" class="chat-send-btn" id="chat-send-btn" aria-label="Send message">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+              <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="chat-error" class="error-banner hidden" role="alert"></div>
+</section>
+
+
+<main class="content-grid" role="main">
+
+  <!-- LEFT COLUMN -->
+  <div class="left-panel">
+
+    <!-- Action Simulator -->
+    <section class="card" aria-labelledby="simulator-heading">
+      <div class="card-header">
+        <div class="card-title-group">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+            <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/>
+          </svg>
+          <h2 id="simulator-heading" class="card-title">Action Simulator</h2>
+        </div>
+        <span class="card-badge">Demo Tool</span>
+      </div>
+
+      <!-- Quick scenario buttons -->
+      <div class="scenario-grid" role="group" aria-label="Quick scenarios">
+        <button class="scenario-btn scenario-btn--success" id="sc-allow" type="button">
+          <span class="scenario-icon">✓</span>
+          <span>Delete 5 Records</span>
+        </button>
+        <button class="scenario-btn scenario-btn--danger" id="sc-block" type="button">
+          <span class="scenario-icon">✗</span>
+          <span>Delete 500 Records</span>
+        </button>
+        <button class="scenario-btn scenario-btn--warning" id="sc-hitl" type="button">
+          <span class="scenario-icon">⚑</span>
+          <span>External Email</span>
+        </button>
+        <button class="scenario-btn scenario-btn--success" id="sc-internal" type="button">
+          <span class="scenario-icon">✓</span>
+          <span>Internal Email</span>
+        </button>
+        <button class="scenario-btn scenario-btn--success" id="sc-confidential" type="button">
+          <span class="scenario-icon">≡</span>
+          <span>Read Confidential</span>
+        </button>
+      </div>
+
+      <!-- Manual form -->
+      <form id="action-form" class="action-form" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="agent-id">Agent ID</label>
+            <input class="form-input" id="agent-id" type="text" value="evaluator-001" placeholder="evaluator-001" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tool-select">Tool</label>
+            <select class="form-select" id="tool-select">
+              <option value="delete_records">delete_records</option>
+              <option value="send_email">send_email</option>
+              <option value="read_file">read_file</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dynamic param fields -->
+        <div id="params-delete_records" class="params-group">
+          <div class="form-group">
+            <label class="form-label" for="param-record-count">record_count</label>
+            <input class="form-input" id="param-record-count" type="number" value="5" min="1" />
+          </div>
+        </div>
+
+        <div id="params-send_email" class="params-group hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="param-domain">recipient_domain</label>
+              <input class="form-input" id="param-domain" type="text" value="gmail.com" placeholder="gmail.com" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="param-subject">subject</label>
+              <input class="form-input" id="param-subject" type="text" value="Test email" placeholder="Subject line" autocomplete="off" />
+            </div>
+          </div>
+        </div>
+
+        <div id="params-read_file" class="params-group hidden">
+          <div class="form-group">
+            <label class="form-label" for="param-path">path</label>
+            <input class="form-input" id="param-path" type="text" value="/data/confidential/report.pdf" placeholder="/path/to/file" autocomplete="off" />
+          </div>
+        </div>
+
+        <button class="btn-submit" id="submit-btn" type="submit">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+            <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/>
+          </svg>
+          Submit Action
+        </button>
+      </form>
+
+      <!-- Result panel -->
+      <div id="result-panel" class="result-panel hidden" role="alert" aria-live="polite">
+        <div class="result-outcome" id="result-outcome-badge"></div>
+        <div class="result-body">
+          <div class="result-status-row">
+            <span class="result-label">Execution Status</span>
+            <span class="result-value" id="result-exec-status">—</span>
+          </div>
+          <div class="result-status-row">
+            <span class="result-label">Matched Rule</span>
+            <span class="result-value mono" id="result-rule">—</span>
+          </div>
+          <div class="result-status-row">
+            <span class="result-label">Reason</span>
+            <span class="result-value" id="result-reason">—</span>
+          </div>
+          <div class="result-status-row" id="result-approval-row" style="display:none">
+            <span class="result-label">Approval ID</span>
+            <span class="result-value mono" id="result-approval-id">—</span>
+          </div>
+          <div class="result-tool-result" id="result-tool-result-wrap" style="display:none">
+            <span class="result-label">Tool Result</span>
+            <pre class="result-json" id="result-tool-result"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error panel -->
+      <div id="sim-error" class="error-banner hidden" role="alert"></div>
+    </section>
+
+    <!-- Recent Actions -->
+    <section class="card" aria-labelledby="audit-heading">
+      <div class="card-header">
+        <div class="card-title-group">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM12 18H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7v-2h10v2z"/>
+          </svg>
+          <h2 id="audit-heading" class="card-title">Recent Actions</h2>
+        </div>
+        <div class="card-controls">
+          <label class="form-label sr-only" for="audit-limit">Limit</label>
+          <select class="form-select form-select--sm" id="audit-limit">
+            <option value="10">10 rows</option>
+            <option value="25" selected>25 rows</option>
+            <option value="50">50 rows</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap" role="region" aria-label="Recent actions table" tabindex="0">
+        <table class="data-table" id="audit-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Agent</th>
+              <th>Tool</th>
+              <th>Decision</th>
+              <th>Status</th>
+              <th>Rule</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            <tr class="table-empty-row"><td colspan="6">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div><!-- /left-panel -->
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-panel">
+    <section class="card card--full-height" aria-labelledby="pending-heading">
+      <div class="card-header">
+        <div class="card-title-group">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+          </svg>
+          <h2 id="pending-heading" class="card-title">Pending Approvals</h2>
+        </div>
+        <span class="pending-count-badge" id="pending-count">0</span>
+      </div>
+
+      <div id="pending-list" aria-live="polite" aria-relevant="additions removals">
+        <div class="empty-state" id="pending-empty">
+          <div class="empty-state-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="36" height="36">
+              <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>
+            </svg>
+          </div>
+          <p class="empty-state-title">All Clear</p>
+          <p class="empty-state-sub">No pending approvals. All HITL requests resolved.</p>
+        </div>
+      </div>
+
+      <div id="pending-error" class="error-banner hidden" role="alert"></div>
+    </section>
+  </div><!-- /right-panel -->
+
+</main>
+
+<!-- ═══════════════════════ CONNECTION ERROR BANNER ═══════════════════════ -->
+<div id="global-error" class="global-error hidden" role="alert" aria-live="assertive">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true">
+    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+  </svg>
+  <span>Unable to connect to GuardAI backend.</span>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+# ────────────────────────────────────────────────────
+# GuardAI — .gitignore
+# ────────────────────────────────────────────────────
+
+# ── Secrets & Environment ──────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ── Python ────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+
+# ── Virtual environments ──────────────────────────
+venv/
+.venv/
+env/
+.env/
+ENV/
+
+# ── Distribution / packaging ─────────────────────
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ── Testing ───────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ── Type checking ─────────────────────────────────
+.mypy_cache/
+.pytype/
+
+# ── Database files ────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+
+# ── IDE / Editor ──────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+
+# ── Logs ──────────────────────────────────────────
+*.log
+logs/
+
+# ── Docker ────────────────────────────────────────
+# (docker-compose.override.yml may hold local dev secrets)
+docker-compose.override.yml
