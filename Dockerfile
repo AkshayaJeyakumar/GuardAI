@@ -50,17 +50,10 @@ COPY policies/  ./policies/
 RUN mkdir -p /app/data
 
 # ── Expose port ───────────────────────────────────────────────────────────────
-EXPOSE 8000
+EXPOSE 10000
 
-# ── Health check ──────────────────────────────────────────────────────────────
-# Docker will mark the container as (un)healthy based on this probe.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" \
+  CMD sh -c 'python -c "import urllib.request; urllib.request.urlopen(\"http://localhost:${PORT:-10000}/health\")"' \
   || exit 1
 
-# ── Start the application ─────────────────────────────────────────────────────
-# --host 0.0.0.0  : listen on all interfaces (required inside Docker)
-# --port 8000     : default port (matches EXPOSE above)
-# --workers 1     : single worker for SQLite compatibility
-CMD ["python", "-m", "uvicorn", "backend.main:app", \
-     "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["sh", "-c", "python -m uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]
